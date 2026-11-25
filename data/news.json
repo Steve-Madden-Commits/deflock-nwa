@@ -181,6 +181,18 @@
   },
   {
     "type": "flag",
+    "scope": "local",
+    "headline": "Little Rock officer arrested on stalking charge accused of using Flock system to search for high school classmate’s vehicle",
+    "excerpt": "Little Rock officer arrested on stalking charge accused of using Flock system to search for high school classmate’s vehicle&nbsp;&nbsp;The Arkansas Democrat-Gazette",
+    "source": "The Arkansas Democrat-Gazette",
+    "date": "Nov 2026",
+    "url": "https://news.google.com/rss/articles/CBMinAFBVV95cUxQY3JEQUFOWjBOdUwxZWNaUUlFVWRmbHppX1A5WFcyekVtS1ZHMWNHSFBvZDY1d2dUNVplZEZRU0QxelVMa0U1dWdDYndGSnZ6RnhRYXIwSE9OTmpjMWh3enFkWUE3ZGNBM0VuVmFGZzI3SlBpdXdnUDJmelF3SFpmd1F4eEI3UFAyUnprbnVabElVeXR1Ui1LOEVBV1k?oc=5",
+    "score": 86,
+    "pinned": false,
+    "added_at": "2026-11-25T16:22:43.007170+00:00"
+  },
+  {
+    "type": "flag",
     "scope": "national",
     "headline": "Five Albany, Georgia Officers Fired and Arrested for Using Flock for Personal Surveillance",
     "excerpt": "A Flock Safety internal audit revealed five Albany PD officers had used the ALPR system for non-law enforcement purposes. All five were terminated and arrested; the Georgia Bureau of Investigation took over the cases.",
@@ -286,17 +298,5 @@
     "score": 78,
     "pinned": false,
     "added_at": "2026-10-02T06:04:04.282077+00:00"
-  },
-  {
-    "type": "flag",
-    "scope": "local",
-    "headline": "Arkansas man arrested for aggravated robbery at gas station",
-    "excerpt": "Arkansas man arrested for aggravated robbery at gas station&nbsp;&nbsp;KATV",
-    "source": "KATV",
-    "date": "Mar 2021",
-    "url": "https://news.google.com/rss/articles/CBMijAFBVV95cUxOS1cwWHhnV3hxMUE2d2xLYjhSV1RVc3FkN1dqZVRvaDNGWExlMFRLMWxjcDRWeTVyVVBWRTdUMnJpdDI1enJoWll0UF9SOGZEeV8yR2ppQlhpVDRubjJnX2NDd1FXd094Q0JfLW1ndmFXZzc4N0x4NThFY3ItTVFncW9waDVyWEw2S3A5SA?oc=5",
-    "score": 78,
-    "pinned": false,
-    "added_at": "2026-10-09T06:06:11.716838+00:00"
   }
 ]
