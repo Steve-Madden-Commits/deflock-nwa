@@ -14,6 +14,7 @@ import xml.etree.ElementTree as ET
 from datetime import datetime, timezone
 
 DATA_PATH = os.path.join(os.path.dirname(__file__), '..', 'data', 'news.json')
+INDEX_PATH = os.path.join(os.path.dirname(__file__), '..', 'index.html')
 
 STATS_PATH = os.path.join(os.path.dirname(__file__), '..', 'data', 'stats.json')
 IJ_DATABASE_URL = 'https://ij.org/the-ij-database-of-alpr-abuse/'
@@ -146,8 +147,36 @@ def fetch_abuse_count():
     print("IJ database page fetched but no case count found.")
     return None
 
+def sync_index_abuse_count(count):
+    """Keep the fallback #ij-abuse-count in index.html synchronized with data/stats.json."""
+    if not isinstance(count, int) or count <= 0 or not os.path.exists(INDEX_PATH):
+        return
+    try:
+        with open(INDEX_PATH, 'r', encoding='utf-8') as f:
+            html = f.read()
+    except Exception as e:
+        print(f"Error reading {INDEX_PATH}: {e}")
+        return
+
+    updated = re.sub(
+        r'(<span id="ij-abuse-count"[^>]*>)\d+(</span>)',
+        rf'\g<1>{count}\g<2>',
+        html,
+        count=1,
+    )
+    updated = re.sub(
+        r'(updated nightly by scripts/curate_news\.py;\s*)\d+(\s+is the fallback)',
+        rf'\g<1>{count}\g<2>',
+        updated,
+        count=1,
+    )
+    if updated != html:
+        with open(INDEX_PATH, 'w', encoding='utf-8') as f:
+            f.write(updated)
+        print(f"Synced index.html #ij-abuse-count fallback to {count}")
+
 def update_stats():
-    """Refresh data/stats.json. Manual override: ABUSE_CASES env var."""
+    """Refresh data/stats.json and index.html fallback. Manual override: ABUSE_CASES env var."""
     stats = load_stats()
     current = stats.get('abuse_cases')
 
@@ -164,10 +193,12 @@ def update_stats():
     # Sanity bounds: count must be positive and not drop sharply (parse error guard)
     if count is None or count <= 0 or (isinstance(current, int) and count < current * 0.8):
         print(f"Abuse case count unchanged ({current}).")
+        sync_index_abuse_count(current)
         return
 
     if count == current:
         print(f"Abuse case count unchanged ({current}).")
+        sync_index_abuse_count(current)
         return
 
     stats['abuse_cases'] = count
@@ -178,6 +209,7 @@ def update_stats():
         json.dump(stats, f, indent=2, ensure_ascii=False)
         f.write('\n')
     print(f"Abuse case count updated: {current} -> {count}")
+    sync_index_abuse_count(count)
 
 def run():
     update_stats()

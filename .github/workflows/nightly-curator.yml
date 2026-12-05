@@ -36,7 +36,7 @@ jobs:
         run: |
           git config --global user.name "github-actions[bot]"
           git config --global user.email "deflocknwa@proton.me"
-          git add data/news.json data/stats.json
+          git add data/news.json data/stats.json index.html
           if ! git diff --cached --quiet; then
             git commit -m "[Automated] Nightly news & intelligence sync [skip ci]"
             git push

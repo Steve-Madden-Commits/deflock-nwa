@@ -622,9 +622,9 @@
           <header class="mb-10">
             <p class="font-mono text-xs font-medium uppercase tracking-[0.16em] text-accent">&sect; 00 / Briefing</p>
             <h2 id="brief-title" class="mt-4 font-display text-3xl font-black uppercase leading-none tracking-tightest text-ink sm:text-5xl">An Unchecked Dragnet</h2>
-            <!-- #ij-abuse-count is overwritten at load from data/stats.json (updated nightly by scripts/curate_news.py; 290 is the fallback). -->
+            <!-- #ij-abuse-count is overwritten at load from data/stats.json (updated nightly by scripts/curate_news.py; 323 is the fallback). -->
             <a id="cta-ij-database" href="https://ij.org/the-ij-database-of-alpr-abuse/#database-of-alpr-abuse" target="_blank" rel="noopener noreferrer" class="group mt-6 inline-flex min-h-12 items-center justify-center gap-4 border border-ink px-6 py-2 font-mono text-sm font-bold uppercase tracking-registry text-ink transition-colors duration-150 hover:border-accent hover:text-accent">
-              <span>Number of documented cases of officer abuse: <span id="ij-abuse-count" class="bg-alert px-2 py-0.5 text-lg font-black text-white">290</span></span>
+              <span>Number of documented cases of officer abuse: <span id="ij-abuse-count" class="bg-alert px-2 py-0.5 text-lg font-black text-white">323</span></span>
               <span class="transition-transform duration-150 ease-snap group-hover:translate-x-2" aria-hidden="true">&nearr;</span>
               <span class="sr-only">(opens in a new tab)</span>
             </a>
@@ -1481,7 +1481,32 @@
           });
       }
 
+      function loadStats() {
+        var countEl = document.getElementById('ij-abuse-count');
+        if (!countEl || !window.fetch) {
+          return;
+        }
+        fetch('data/stats.json', { cache: 'no-cache', signal: signal })
+          .then(function (response) {
+            if (!response.ok) {
+              throw new Error('HTTP ' + response.status);
+            }
+            return response.json();
+          })
+          .then(function (data) {
+            if (data && typeof data.abuse_cases === 'number' && data.abuse_cases > 0) {
+              countEl.textContent = String(data.abuse_cases);
+            }
+          })
+          .catch(function (err) {
+            if (err && err.name === 'AbortError') {
+              return;
+            }
+          });
+      }
+
       loadNews();
+      loadStats();
 
       (function initNewsToggle() {
         var viewport = document.getElementById('news-viewport');
