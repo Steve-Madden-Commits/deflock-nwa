@@ -1,9 +1,9 @@
 # DEFLOCK NWA — ALPR Surveillance Tracker
 
-[![Website](https://img.shields.io/badge/Website-deflocknwa.org-0ea5e9?style=flat-square)](https://deflocknwa.org/)
+[![Website](https://img.shields.io/badge/Website-deflocknwa.org-10b981?style=flat-square)](https://deflocknwa.org/)
 [![License: Unlicense](https://img.shields.io/badge/License-Unlicense-green?style=flat-square)](LICENSE)
 [![Nightly Intelligence](https://github.com/Steve-Madden-Commits/deflock-nwa/actions/workflows/nightly-curator.yml/badge.svg)](https://github.com/Steve-Madden-Commits/deflock-nwa/actions/workflows/nightly-curator.yml)
-[![Stack](https://img.shields.io/badge/Stack-Vanilla%20JS%20%7C%20Leaflet%20%7C%20Python-informational?style=flat-square)](#tech-stack)
+[![Stack](https://img.shields.io/badge/Stack-Static%20HTML%20%7C%20Vanilla%20JS%20%7C%20Python-informational?style=flat-square)](#tech-stack)
 
 **Automated License Plate Reader (ALPR) surveillance accountability for Northwest Arkansas.**
 
@@ -15,20 +15,20 @@ Visit the live production site at **[deflocknwa.org](https://deflocknwa.org/)**.
 
 ## Key Features
 
-- **Interactive ALPR Map**: Leaflet.js map with CartoDB Dark Matter styling visualizing verified Flock Safety camera installations, operating agencies, and coordinates.
-- **Automated Intelligence & News Feed**: Scrapes and analyzes national and local ALPR reporting, classifying stories into community victories ("Wins") and documented abuses/leaks ("Flags").
-- **Nightly Curator Pipeline**: Headless Python script (`scripts/curate_news.py`) running daily via GitHub Actions to ingest RSS feeds, score articles by locality and source authority, and update `data/news.json`.
-- **Arkansas FOIA Request Generator**: Interactive generator calibrated for Arkansas Freedom of Information Act (A.C.A. § 25-19-101 et seq.) requests with 3-day turnaround notices and 1-click clipboard copying. Includes municipal presets for:
+- **Curated Intelligence & News Feed**: Tracks national and local ALPR reporting, categorizing stories into community victories (`win`) and documented abuses/misuses (`flag`). Served statically from `data/news.json` with a zero-dependency RSS 2.0 feed at [`feed.xml`](feed.xml).
+- **Documented Abuse Counter**: Displays the nightly-synced Institute for Justice ALPR abuse case count from `data/stats.json` (with a static fallback embedded in `index.html`).
+- **Nightly Curator Pipeline**: Headless Python script (`scripts/curate_news.py`) running daily via GitHub Actions to ingest RSS feeds, filter out off-topic and pre-2025 articles, score relevance/authority/locality using word-boundary regex matching, and update `data/news.json`, `data/stats.json`, `feed.xml`, and the `index.html` fallback count.
+- **Arkansas FOIA Request Generator**: Interactive generator calibrated for Arkansas Freedom of Information Act (A.C.A. § 25-19-101 et seq.) requests with 3-day turnaround notices and 1-click clipboard copying (with `execCommand` fallback). Includes presets for:
   - City of Rogers
   - City of Fayetteville
   - City of Bentonville
   - City of Springdale
   - Benton County Sheriff's Office
   - Washington County Sheriff's Office
-- **Direct Municipal Action**: Pre-formatted mailto triggers and talking point guides for engaging city council members and county quorums.
-- **Research & Deep Dives**: Editorial essays covering the 30-day retention loophole, inter-agency network sharing, and First/Fourth Amendment concerns.
-- **Dual-Panel Threat Tracker**: Interactive categorization of nationwide contract cancellations alongside constitutional lawsuits and officer misuses.
-- **Zero-Tracking Privacy Pledge**: Completely static with zero telemetry, zero cookies, zero analytics, and no third-party trackers.
+- **Direct Municipal Action**: Meeting schedules, locations, and public comment details for Benton and Washington county councils and quorum courts.
+- **Technical Dossier & Dispatches**: Editorial breakdowns of Flock vehicle-capture data fields, Fourth Amendment implications, cross-jurisdiction sharing, and local council debriefs.
+- **Privacy-Preserving Support**: Direct cryptocurrency donation addresses (Monero prioritized for financial privacy) to support FOIA filings and infrastructure.
+- **Zero-Telemetry Commitment**: Static frontend with no cookies, analytics SDKs, tracking pixels, fingerprinting, or visitor logging proxies.
 
 ---
 
@@ -38,24 +38,34 @@ Visit the live production site at **[deflocknwa.org](https://deflocknwa.org/)**.
 deflock-nwa/
 ├── .github/
 │   └── workflows/
-│       └── nightly-curator.yml  # Automated nightly news ingestion workflow
+│       └── nightly-curator.yml  # SHA-pinned nightly ingestion & sync workflow
+├── .well-known/
+│   └── security.txt             # RFC 9116 vulnerability disclosure policy
 ├── assets/
 │   ├── css/
-│   │   └── custom.css           # Terminal/cyberpunk UI theme, responsive tweaks
-│   └── js/
-│       ├── app.js               # Map logic, FOIA generator, intelligence feeds, modals
-│       └── map-data.js          # ALPR node coordinates, agencies, and metadata
+│   │   └── custom.css           # Legacy stylesheet (not loaded by current index.html)
+│   ├── js/
+│   │   ├── app.js               # Legacy client script (archived; zero-proxy hardened)
+│   │   └── map-data.js          # ALPR camera coordinate dataset (pending map re-enable)
+│   ├── favicon.svg              # Site vector icon
+│   └── og-image.png             # 1200×630 Open Graph / social preview card
 ├── data/
-│   └── news.json                # Curated, scored, and categorized news dataset
+│   ├── news.json                # Curated, scored, and categorized news dataset
+│   └── stats.json               # Nightly-synced IJ ALPR abuse case count
 ├── scripts/
-│   └── curate_news.py           # RSS scraper & heuristic importance scoring engine
+│   └── curate_news.py           # Zero-dependency RSS ingest, filter, scorer & feed generator
+├── AGENTS.md                    # Operational, privacy, and schema rules
 ├── CNAME                        # Custom domain pointer (deflocknwa.org)
-├── index.html                   # Core single-page application & SEO metadata
+├── feed.xml                     # Generated RSS 2.0 feed for privacy-friendly readers
+├── index.html                   # Production single-page application (inline CSS/JS & SEO)
 ├── LICENSE                      # Public domain dedication (The Unlicense)
 ├── README.md                    # Project documentation & maintainer guide
-├── robots.txt                   # Search crawler directives
-└── sitemap.xml                  # Search index sitemap with deep links
+├── robots.txt                   # Search crawler and content-signal directives
+├── security.txt                 # Root mirror of .well-known/security.txt
+└── sitemap.xml                  # Canonical search sitemap
 ```
+
+> **Note:** The interactive Leaflet map and legacy assets (`assets/js/app.js`, `assets/js/map-data.js`, `assets/css/custom.css`) are currently retained in the repository for archival/future use and are **not** loaded by `index.html` pending a privacy-friendly tile source.
 
 ---
 
@@ -63,20 +73,17 @@ deflock-nwa/
 
 | Layer | Technology | Purpose |
 |---|---|---|
-| **Frontend UI** | HTML5 + Tailwind CSS (CDN) | Semantic structure and rapid utility styling |
-| **Styling & Theme** | Custom CSS (`assets/css/custom.css`) | Dark-mode terminal theme, custom scanline effects |
-| **Typography** | Google Fonts (`JetBrains Mono`, `Inter`) | Modern monospace and clean readability |
-| **Interactive Map** | Leaflet.js 1.9.4 + CartoDB Dark Matter | High-contrast geospatial visualization |
-| **Client Logic** | Vanilla JavaScript ES6+ (`app.js`) | State management, FOIA generation, DOM manipulation |
-| **News Automation** | Python 3 + `urllib` / `xml.etree` | Zero-dependency RSS parser & heuristic scorer |
-| **CI/CD** | GitHub Actions (`nightly-curator.yml`) | Nightly cron to curate and commit fresh intelligence |
-| **Hosting** | GitHub Pages | Static hosting with custom domain and HTTPS |
+| **Frontend** | Static HTML5 + Tailwind CSS + inline vanilla JS | Zero-build single-page site (`index.html`) |
+| **Typography** | `Outfit`, `Inter`, `JetBrains Mono` | Display, editorial copy, and monospace data readouts |
+| **News Automation** | Python 3 stdlib (`urllib`, `xml.etree`, `json`, `re`) | Zero-dependency RSS ingestion, filtering, scoring, and `feed.xml` generation |
+| **CI/CD** | GitHub Actions (`nightly-curator.yml`) | SHA-pinned nightly cron with job-scoped write permissions |
+| **Hosting** | GitHub Pages | Static hosting with custom domain (`deflocknwa.org`) and enforced HTTPS |
 
 ---
 
 ## Quick Start (Local Preview)
 
-The web client is 100% static and requires no compilation, bundler, or package manager.
+The site is 100% static and requires no compilation, bundler, or package manager.
 
 ### 1. Serve the Website Locally
 
@@ -87,109 +94,70 @@ cd deflock-nwa
 
 # Serve with Python 3
 python3 -m http.server 8080
-
-# Or serve with Node.js
-npx serve .
 ```
 
-Open [http://localhost:8080](http://localhost:8080) in your browser.
+Open `http://localhost:8080` in your browser.
 
 ### 2. Run the News Ingestion Pipeline
 
-To test or manually trigger the automated news curation engine:
-
 ```bash
-python scripts/curate_news.py
+python3 scripts/curate_news.py
 ```
 
-The script will:
-1. Query Google News RSS for Flock Safety and Arkansas ALPR surveillance keywords.
-2. Filter and score articles from 0–100 based on:
-   - **Locality (+40 pts)**: Detects Arkansas and NWA cities (Fayetteville, Bentonville, Rogers, Springdale, etc.).
-   - **Source Authority (+25 pts)**: High-trust outlets (EFF, ACLU, Institute for Justice, 404 Media, Wired, AP, etc.).
-   - **Category Match (+8–25 pts)**: Evaluates whether the event is a contract termination ("win") or abuse/leak ("flag").
-3. Deduplicate against existing entries in `data/news.json`.
-4. Write out the updated dataset for immediate consumption by `index.html`.
+The script:
+1. Refreshes `data/stats.json` (and syncs the fallback `#ij-abuse-count` in `index.html`). Accepts an optional `ABUSE_CASES` environment variable override.
+2. Queries Google News RSS for Flock Safety and Arkansas ALPR reporting.
+3. Filters out pre-2025 articles and off-topic noise via word-boundary regexes and exclusion patterns.
+4. Scores candidates (0–100) by locality, source authority, and win/flag signal.
+5. Preserves all manually pinned (`"pinned": true`) entries, writes `data/news.json`, and regenerates `feed.xml`.
 
 ---
 
-## Automation & Intelligence Pipeline
+## Automation & Security
 
-The news intelligence feed updates automatically without manual intervention:
-
-- **Schedule**: The GitHub Actions workflow ([`.github/workflows/nightly-curator.yml`](.github/workflows/nightly-curator.yml)) runs every morning at **06:00 UTC (1:00 AM CST)**.
-- **Workflow Steps**:
-  1. Checks out repository.
-  2. Configures Python 3.11 environment.
-  3. Executes `python scripts/curate_news.py`.
-  4. Commits and pushes any modifications to `data/news.json` with `[skip ci]`.
-- **Manual Trigger**: Can also be triggered on demand via the GitHub Actions **Run workflow** button (`workflow_dispatch`).
+- **Schedule**: [`.github/workflows/nightly-curator.yml`](.github/workflows/nightly-curator.yml) runs daily at **06:00 UTC (1:00 AM CST)** with `timeout-minutes: 5`.
+- **Supply-Chain Hardening**: Workflow actions (`actions/checkout`, `actions/setup-python`) are pinned to full commit SHAs, top-level permissions default to `{}`, and `contents: write` is scoped solely to the `curate-and-rank` job.
+- **Vulnerability Disclosure**: See [`.well-known/security.txt`](.well-known/security.txt) (canonical) or contact `deflocknwa@proton.me`.
 
 ---
 
-## Deployment
+## Privacy, OpSec & Store Policy
 
-### GitHub Pages (Active Production)
-
-This project is deployed to GitHub Pages with the custom domain `deflocknwa.org`:
-
-1. Under repository **Settings → Pages**:
-   - Source: Deploy from branch `main` / root (`/`).
-   - Custom domain: `deflocknwa.org`.
-   - Enforce HTTPS: Enabled.
-2. The [`CNAME`](CNAME) file in the root ensures DNS resolution for apex and `www` domains.
-
-### Alternate Static Hosts
-
-Because there is no build step, you can also deploy immediately to:
-
-- **Cloudflare Pages**: `npx wrangler pages deploy .`
-- **Vercel**: `vercel --prod`
-- **Netlify**: Drag-and-drop the directory or connect repository.
+- **Zero Telemetry on the Main Site**: No cookies, analytics SDKs, tracking pixels, remote logging scripts, or third-party RSS proxies.
+- **PII Protection**:
+  - Public contact uses only `deflocknwa@proton.me`.
+  - Git author and committer emails must use `deflocknwa@proton.me` (do not commit personal names, emails, or local OS paths).
+  - FOIA templates use bracketed placeholders (`[YOUR NAME]`, `[YOUR EMAIL]`, `[YOUR MAILING ADDRESS]`).
+- **Store / Merch Separation (Planned)**: Any future store or checkout flow should be isolated on a separate subdomain or external processor—never embed third-party cart/analytics widgets directly inside `index.html`. Do not expose personal return addresses on fulfillment shipments.
 
 ---
 
 ## Data Sources & Contributing
 
-Camera installations and intelligence updates rely on public records and open-source intelligence:
+Camera observations and intelligence updates rely on public records and open-source reporting:
 
-- **Physical Observations**: Volunteer field logging and photo verification across Benton and Washington counties.
+- **Physical Observations**: Volunteer field verification across Benton and Washington counties.
 - **OpenStreetMap & DeFlock**: Upstream submissions to [deflock.org](https://deflock.org).
-- **Public Disclosures**: City council meeting minutes, purchasing requisitions, police department budget requests, and municipal contracts.
-- **FOIA Disclosures**: Responsive records obtained under the Arkansas Freedom of Information Act.
+- **Public Disclosures & FOIA**: City council minutes, purchasing requisitions, contracts, and responsive records under the Arkansas FOIA.
 
-> [!TIP]
-> **Submitting Verified Cameras**: To contribute to the statewide and global dataset, submit locations directly at [deflock.org](https://deflock.org).
+### Camera Node Schema (`assets/js/map-data.js`)
 
-### Adding Camera Nodes Directly
+All markers in `NWA_ALPR_MARKERS` must follow the schema defined in [`AGENTS.md`](AGENTS.md):
 
-To add or update a verified camera marker directly on this site:
-1. Open [`assets/js/map-data.js`](assets/js/map-data.js).
-2. Append or edit an object in `NWA_ALPR_MARKERS`:
-   ```javascript
-   {
-     id: "NWA-031",
-     lat: 36.3341,
-     lng: -94.1288,
-     location: "Intersection description / Mile marker",
-     agency: "Rogers Police Dept",
-     operator: "Flock Safety",
-     vendor: "Flock Falcon",
-     status: "Active"
-   }
-   ```
-3. Submit a pull request.
-
----
-
-## Privacy Policy
-
-DEFLOCK NWA adheres to strict anti-surveillance privacy principles:
-
-- **No Cookies**: No session, persistent, or third-party cookies.
-- **No Analytics**: Zero Google Analytics, Plausible, Mixpanel, or telemetry scripts.
-- **No Third-Party Loggers**: No remote database logging of visitor IP addresses or locations.
-- **Open Code**: Every asset, script, and stylesheet is client-visible and auditable.
+```javascript
+{
+  id: "NWA-XXX",                 // Unique sequential ID
+  lat: 36.XXXX,                  // Latitude (float)
+  lng: -94.XXXX,                 // Longitude (float)
+  agency: "Rogers Police Dept",  // Responsible public entity
+  operator: "Municipal PD",      // Operator category
+  vendor: "Flock Safety",        // Hardware/service provider
+  location: "Intersection description",
+  corridor: "Travel corridor / arterial",
+  status: "active",              // active | inactive | removed
+  notes: "Contextual surveillance field notes"
+}
+```
 
 ---
 
@@ -199,10 +167,10 @@ DEFLOCK NWA adheres to strict anti-surveillance privacy principles:
 - [EFF Atlas of Surveillance](https://atlasofsurveillance.org/) — Documenting police surveillance technology.
 - [ACLU of Arkansas](https://www.acluarkansas.org/) — Defending civil liberties and privacy rights statewide.
 - [Institute for Justice (IJ)](https://ij.org/) — Challenging warrantless dragnet surveillance nationwide.
-- [404 Media ALPR Reporting](https://www.404media.co/) — Investigative coverage of surveillance tech and data brokering.
+- [404 Media](https://www.404media.co/) — Investigative coverage of surveillance tech and data brokering.
 
 ---
 
 ## License
 
-Dedicated to the public domain under the [Unlicense](LICENSE) / Creative Commons Zero. Share, mirror, fork, and adapt freely.
+Dedicated to the public domain under the [Unlicense](LICENSE). Share, mirror, fork, and adapt freely.

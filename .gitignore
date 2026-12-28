@@ -11,3 +11,13 @@ Desktop.ini
 
 # Node (if ever added)
 node_modules/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+
+# Logs & local environment
+*.log
+.env
+.env.*

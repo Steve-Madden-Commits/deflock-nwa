@@ -442,18 +442,30 @@
 
   var PANEL_INIT = 2; // articles shown before "view more"
 
+  function safeHref(raw) {
+    if (typeof raw !== 'string' || !raw.length) return '#';
+    if (raw.charAt(0) === '#') return raw;
+    try {
+      var parsed = new URL(raw);
+      return (parsed.protocol === 'https:' || parsed.protocol === 'http:') ? parsed.href : '#';
+    } catch (e) {
+      return '#';
+    }
+  }
+
   function buildCompactRow(article) {
     var typeClass  = article.type === 'win' ? 'win' : 'flag';
     var scopeLabel = article.scope === 'local' ? 'Local \u00b7 NWA' : 'National';
     var liveChip   = article.live
       ? '<span class="news-row__live">LIVE</span>'
       : '';
+    var href       = safeHref(article.url);
 
     var row = document.createElement('a');
     row.className = 'news-row news-row--' + typeClass;
-    row.href      = article.url;
-    row.target    = article.url.startsWith('#') ? '_self' : '_blank';
-    row.rel       = article.url.startsWith('#') ? '' : 'noopener noreferrer';
+    row.href      = href;
+    row.target    = href.charAt(0) === '#' ? '_self' : '_blank';
+    row.rel       = href.charAt(0) === '#' ? '' : 'noopener noreferrer';
     row.setAttribute('role', 'listitem');
     row.title     = article.excerpt || '';
 
@@ -536,73 +548,19 @@
 
 
   /* ──────────────────────────────────────────────────────────────────
-     8. LIVE RSS FEED
-     Fetches Google News RSS for "Flock Safety" via rss2json.com proxy.
-     Results are cached in sessionStorage for 1 hour to avoid API abuse.
-     Articles are auto-classified win/flag by keyword scoring.
+     8. LIVE FEED STATUS (LOCAL STATIC DATA ONLY — ZERO THIRD-PARTY PROXY)
+     Reads nightly-curated data/news.json without routing visitors through
+     external RSS proxies like api.rss2json.com.
      ────────────────────────────────────────────────────────────────── */
 
-  var LIVE_CACHE_KEY = 'deflock_live_v1';
-  var LIVE_CACHE_TTL = 60 * 60 * 1000; // 1 hour
-  var RSS_PROXY     = 'https://api.rss2json.com/v1/api.json?count=12&rss_url=';
-  var RSS_FEEDS     = [
-    'https://news.google.com/rss/search?q=%22flock+safety%22+license+plate&hl=en-US&gl=US&ceid=US:en',
-    'https://news.google.com/rss/search?q=ALPR+%22license+plate+reader%22+police+privacy&hl=en-US&gl=US&ceid=US:en'
-  ];
-
-  var WIN_KW  = ['remov', 'terminat', 'cancel', 'discontinu', 'ban', 'banned', 'drop', 'reject', 'vote against', 'end contract', 'no renewal', 'legislation', 'privacy law', 'protection', 'reform', 'victory', 'overturned'];
-  var FLAG_KW = ['misuse', 'abus', 'stalk', 'wrongful arrest', 'false arrest', 'ICE', 'immigrat', 'deport', 'protest', 'fired', 'charged', 'indicted', 'lawsuit', 'sued', 'unconstitution', 'warrantless', 'surveillance', 'data breach', 'hack', 'dossier'];
-
-  function scoreLive(text) {
-    var t = text.toLowerCase();
-    var w = WIN_KW.reduce(function (n, kw) { return n + (t.indexOf(kw) !== -1 ? 1 : 0); }, 0);
-    var f = FLAG_KW.reduce(function (n, kw) { return n + (t.indexOf(kw) !== -1 ? 1 : 0); }, 0);
-    return f >= w ? 'flag' : 'win';
-  }
-
   function stripTags(html) {
-    var d = document.createElement('div');
-    d.innerHTML = html || '';
-    return (d.textContent || d.innerText || '').trim();
-  }
-
-  function hostOf(url) {
-    try { return new URL(url).hostname.replace(/^www\./, ''); }
-    catch (e) { return 'News'; }
-  }
-
-  function shortDate(str) {
+    if (!html) return '';
     try {
-      return new Date(str).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
-    } catch (e) { return ''; }
-  }
-
-  function dedupeByTitle(arr) {
-    var seen = {};
-    return arr.filter(function (a) {
-      var key = a.headline.toLowerCase().substring(0, 60);
-      if (seen[key]) return false;
-      seen[key] = true;
-      return true;
-    });
-  }
-
-  function parseItems(items) {
-    return (items || []).map(function (item) {
-      var title   = stripTags(item.title || '');
-      var desc    = stripTags(item.description || '').substring(0, 220);
-      var srcHost = item.author ? item.author : hostOf(item.link || '');
-      return {
-        type:    scoreLive(title + ' ' + desc),
-        scope:   'national',
-        headline: title,
-        excerpt:  desc + (desc.length >= 220 ? '…' : ''),
-        source:   srcHost,
-        date:     shortDate(item.pubDate || ''),
-        url:      item.link || '#',
-        live:     true
-      };
-    });
+      var doc = new DOMParser().parseFromString(String(html), 'text/html');
+      return (doc.body.textContent || '').trim();
+    } catch (e) {
+      return String(html).replace(/<[^>]*>/g, '').trim();
+    }
   }
 
   function setLiveStatus(state, ts) {
@@ -612,76 +570,41 @@
     if (!el) return;
     el.className = 'news-live-indicator news-live-indicator--' + state;
     if (label) {
-      label.textContent = state === 'ok' ? 'Live' : state === 'loading' ? 'Fetching…' : 'Offline';
+      label.textContent = state === 'ok' ? 'Curated' : state === 'loading' ? 'Loading…' : 'Offline';
     }
     if (tsEl && ts) {
       tsEl.textContent = 'Updated ' + new Date(ts).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
     }
   }
 
-  function fetchFeed(url, callback) {
-    fetch(RSS_PROXY + encodeURIComponent(url))
-      .then(function (r) { return r.json(); })
-      .then(function (d) { callback(null, d.status === 'ok' ? d.items : []); })
-      .catch(function (e) { callback(e, []); });
-  }
-
   function initLiveFeed() {
     var refreshBtn = document.getElementById('news-refresh');
 
-    function doFetch(bustCache) {
-      // Serve from cache if fresh
-      if (!bustCache) {
-        try {
-          var raw = sessionStorage.getItem(LIVE_CACHE_KEY);
-          if (raw) {
-            var cached = JSON.parse(raw);
-            if (Date.now() - cached.ts < LIVE_CACHE_TTL) {
-              liveArticles = cached.articles;
-              if (renderNewsFeed) renderNewsFeed();
-              setLiveStatus('ok', cached.ts);
-              return;
-            }
-          }
-        } catch (e) { /* ignore */ }
-      }
-
+    function reloadLocal() {
       setLiveStatus('loading', null);
       if (refreshBtn) { refreshBtn.disabled = true; refreshBtn.classList.add('spinning'); }
-
-      var results = [];
-      var pending = RSS_FEEDS.length;
-
-      RSS_FEEDS.forEach(function (feedUrl) {
-        fetchFeed(feedUrl, function (err, items) {
-          if (!err && items && items.length) {
-            results = results.concat(parseItems(items));
+      fetch('data/news.json', { cache: 'no-cache' })
+        .then(function (res) { return res.ok ? res.json() : null; })
+        .then(function (data) {
+          if (Array.isArray(data) && data.length > 0) {
+            NEWS_ARTICLES = data;
           }
-          pending--;
-          if (pending === 0) {
-            // Dedupe, cap at 9 live cards
-            liveArticles = dedupeByTitle(results).slice(0, 9);
-            var ts = Date.now();
-            try {
-              sessionStorage.setItem(LIVE_CACHE_KEY, JSON.stringify({ articles: liveArticles, ts: ts }));
-            } catch (e) { /* quota exceeded — skip caching */ }
-
-            if (renderNewsFeed) renderNewsFeed();
-            setLiveStatus(liveArticles.length > 0 ? 'ok' : 'error', ts);
-            if (refreshBtn) { refreshBtn.disabled = false; refreshBtn.classList.remove('spinning'); }
-          }
+          if (renderNewsFeed) renderNewsFeed();
+          setLiveStatus('ok', Date.now());
+        })
+        .catch(function () {
+          setLiveStatus('error', null);
+        })
+        .finally(function () {
+          if (refreshBtn) { refreshBtn.disabled = false; refreshBtn.classList.remove('spinning'); }
         });
-      });
     }
 
     if (refreshBtn) {
-      refreshBtn.addEventListener('click', function () {
-        try { sessionStorage.removeItem(LIVE_CACHE_KEY); } catch (e) {}
-        doFetch(true);
-      });
+      refreshBtn.addEventListener('click', reloadLocal);
     }
 
-    doFetch(false);
+    setLiveStatus('ok', Date.now());
   }
 
   /* ──────────────────────────────────────────────────────────────────
@@ -789,61 +712,12 @@
   }
 
   /* ──────────────────────────────────────────────────────────────────
-     8. BUTTONDOWN BLOG RSS AUTO-SYNC
-     Fetches https://buttondown.com/DeFlockNWA/rss via rss2json proxy.
-     Dynamically renders published newsletter dispatches into #blog-posts-grid.
-     If no newsletters have been published yet, retains starter field notes.
+     8. BLOG FEED (ZERO THIRD-PARTY PROXY)
+     Retains static starter field notes to comply with strict zero-telemetry.
+     External archive link remains available directly on the page.
      ────────────────────────────────────────────────────────────────── */
   function initBlogFeed() {
-    var grid = document.getElementById('blog-posts-grid');
-    if (!grid) return;
-
-    var buttondownRss = 'https://buttondown.com/DeFlockNWA/rss';
-    var proxyUrl = 'https://api.rss2json.com/v1/api.json?rss_url=' + encodeURIComponent(buttondownRss);
-
-    fetch(proxyUrl)
-      .then(function (res) { return res.ok ? res.json() : null; })
-      .then(function (data) {
-        if (!data || !Array.isArray(data.items) || data.items.length === 0) return;
-
-        // Clean out fallback cards if live dispatches exist
-        grid.innerHTML = '';
-
-        data.items.slice(0, 4).forEach(function (item, idx) {
-          var article = document.createElement('article');
-          article.className = 'border border-neutral-800 bg-[#0d0d10] p-6 hover:border-neutral-700 transition-colors flex flex-col justify-between';
-
-          var cleanDesc = stripTags(item.description || item.content || '');
-          if (cleanDesc.length > 200) {
-            cleanDesc = cleanDesc.substring(0, 197) + '...';
-          }
-
-          var dateStr = shortDate(item.pubDate || '');
-
-          article.innerHTML =
-            '<div>' +
-              '<div class="flex items-center justify-between text-neutral-500 font-mono text-xs mb-3">' +
-                '<span class="flex items-center gap-1.5"><span class="inline-block w-1.5 h-1.5 rounded-full bg-emerald-500"></span>NEWSLETTER #' + (data.items.length - idx) + '</span>' +
-                '<span>' + escapeHtml(dateStr) + '</span>' +
-              '</div>' +
-              '<h3 class="font-mono text-base font-bold text-neutral-100 mb-2">' +
-                escapeHtml(item.title || 'Untitled Dispatch') +
-              '</h3>' +
-              '<p class="text-neutral-400 text-xs leading-relaxed mb-4">' +
-                escapeHtml(cleanDesc) +
-              '</p>' +
-            '</div>' +
-            '<div class="flex items-center justify-between text-xs font-mono pt-3 border-t border-neutral-800">' +
-              '<span class="text-emerald-400">DISPATCH</span>' +
-              '<a href="' + escapeHtml(item.link || 'https://buttondown.com/DeFlockNWA/archive') + '" target="_blank" rel="noopener noreferrer" class="text-neutral-400 hover:text-neutral-200">Read Full Issue &rarr;</a>' +
-            '</div>';
-
-          grid.appendChild(article);
-        });
-      })
-      .catch(function () {
-        // Keep fallback field notes in place silently
-      });
+    // Intentionally does not route visitor requests through third-party RSS proxies.
   }
 
   /* ──────────────────────────────────────────────────────────────────

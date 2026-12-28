@@ -12,9 +12,16 @@ import sys
 import urllib.request
 import xml.etree.ElementTree as ET
 from datetime import datetime, timezone
+from email.utils import format_datetime, parsedate_to_datetime
+from xml.sax.saxutils import escape as xml_escape
+import html
+
+MIN_ARTICLE_YEAR = 2025
+SITE_URL = 'https://deflocknwa.org'
 
 DATA_PATH = os.path.join(os.path.dirname(__file__), '..', 'data', 'news.json')
 INDEX_PATH = os.path.join(os.path.dirname(__file__), '..', 'index.html')
+FEED_PATH = os.path.join(os.path.dirname(__file__), '..', 'feed.xml')
 
 STATS_PATH = os.path.join(os.path.dirname(__file__), '..', 'data', 'stats.json')
 IJ_DATABASE_URL = 'https://ij.org/the-ij-database-of-alpr-abuse/'
@@ -25,14 +32,37 @@ ABUSE_COUNT_PATTERNS = [
 ]
 
 RSS_FEEDS = [
-    'https://news.google.com/rss/search?q=Flock+Safety+license+plate&hl=en-US&gl=US&ceid=US:en',
-    'https://news.google.com/rss/search?q=ALPR+surveillance+Arkansas&hl=en-US&gl=US&ceid=US:en',
+    'https://news.google.com/rss/search?q=Flock+Safety+license+plate+after:2025-01-01&hl=en-US&gl=US&ceid=US:en',
+    'https://news.google.com/rss/search?q=ALPR+surveillance+Arkansas+after:2025-01-01&hl=en-US&gl=US&ceid=US:en',
+]
+
+RELEVANCE_PATTERNS = [
+    r'\bflock\s+safety\b',
+    r'\bflock\s+(?:camera|cameras|alpr|lpr|system|network|contract|surveillance|search|searches|data|tag|reader|readers)\b',
+    r'\balpr\b',
+    r'\blpr\b',
+    r'\blicense[\s-]+plate\s+reader(?:s)?\b',
+    r'\bplate\s+reader(?:s)?\b',
+    r'\bsurveillance\s+camera(?:s)?\b',
 ]
 
 LOCAL_KEYWORDS = [
     'arkansas', 'benton', 'washington county', 'fayetteville', 'springdale',
     'rogers', 'bentonville', 'pea ridge', 'centerton', 'farmington',
     'bella vista', 'siloam springs', 'nwa', 'northwest arkansas'
+]
+
+LOCAL_PATTERNS = [
+    re.compile(r'\b' + re.escape(kw) + r'\b', re.IGNORECASE)
+    for kw in LOCAL_KEYWORDS
+]
+
+EXCLUSION_PATTERNS = [
+    r'\bfireworks?\b',
+    r'\bsexual\s+abuse\b',
+    r'\brape\b',
+    r'\binternet\s+stalking\b',
+    r'\bminor\b',
 ]
 
 AUTHORITY_DOMAINS = [
@@ -81,11 +111,40 @@ def fetch_rss(url):
         print(f"Failed to fetch RSS from {url}: {e}")
         return None
 
+def is_local_match(text):
+    return any(p.search(text) for p in LOCAL_PATTERNS)
+
+def is_relevant(title, snippet, url=''):
+    text = f"{title} {snippet} {url}".lower()
+    if any(re.search(pattern, text) for pattern in EXCLUSION_PATTERNS):
+        return False
+    return any(re.search(pattern, text) for pattern in RELEVANCE_PATTERNS)
+
+def parse_pub_date(pub_date):
+    if not isinstance(pub_date, str) or not pub_date.strip():
+        return None
+    try:
+        return parsedate_to_datetime(pub_date.strip())
+    except Exception:
+        pass
+    try:
+        return datetime.strptime(pub_date.strip()[:16], '%a, %d %b %Y')
+    except Exception:
+        return None
+
+def is_date_allowed(date_str, min_year=MIN_ARTICLE_YEAR):
+    if not isinstance(date_str, str):
+        return False
+    years = [int(y) for y in re.findall(r'\b(19\d{2}|20\d{2})\b', date_str)]
+    if not years:
+        return False
+    return min(years) >= min_year
+
 def score_article(title, snippet, url):
     text = f"{title} {snippet} {url}".lower()
 
-    # Locality check
-    is_local = any(kw in text for kw in LOCAL_KEYWORDS)
+    # Locality check (word-boundary matched to avoid false positives like 'nwa' in 'Onward')
+    is_local = is_local_match(text)
     locality_score = 40 if is_local else 0
 
     # Authority check
@@ -211,9 +270,80 @@ def update_stats():
     print(f"Abuse case count updated: {current} -> {count}")
     sync_index_abuse_count(count)
 
+def generate_rss_feed(articles):
+    """Write a static zero-dependency RSS 2.0 feed for privacy-friendly subscriptions."""
+    now_rfc = format_datetime(datetime.now(timezone.utc), usegmt=True)
+    items_xml = []
+    for a in articles[:20]:
+        title = xml_escape(str(a.get('headline', '')).strip())
+        desc = xml_escape(str(a.get('excerpt', '')).strip())
+        raw_url = str(a.get('url', '')).strip()
+        if raw_url.startswith('#'):
+            link = f"{SITE_URL}/{raw_url}"
+        elif raw_url.startswith(('http://', 'https://')):
+            link = raw_url
+        else:
+            link = f"{SITE_URL}/#news"
+        link_esc = xml_escape(link)
+        source = xml_escape(str(a.get('source', 'DEFLOCK NWA')).strip())
+        category = 'Win' if a.get('type') == 'win' else 'Flag'
+        scope = 'Local' if a.get('scope') == 'local' else 'National'
+        added_at = a.get('added_at', '')
+        pub_tag = ''
+        if isinstance(added_at, str) and added_at:
+            try:
+                dt = datetime.fromisoformat(added_at.replace('Z', '+00:00'))
+                pub_tag = f"\n      <pubDate>{format_datetime(dt, usegmt=True)}</pubDate>"
+            except Exception:
+                pub_tag = ''
+        items_xml.append(
+            "    <item>\n"
+            f"      <title>{title}</title>\n"
+            f"      <link>{link_esc}</link>\n"
+            f"      <guid isPermaLink=\"false\">{link_esc}</guid>\n"
+            f"      <description>{desc}</description>\n"
+            f"      <category>{category}</category>\n"
+            f"      <category>{scope}</category>\n"
+            f"      <source url=\"{link_esc}\">{source}</source>{pub_tag}\n"
+            "    </item>"
+        )
+
+    rss_xml = (
+        '<?xml version="1.0" encoding="UTF-8"?>\n'
+        '<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">\n'
+        '  <channel>\n'
+        '    <title>DEFLOCK NWA — ALPR Surveillance Intelligence Feed</title>\n'
+        f'    <link>{SITE_URL}/</link>\n'
+        '    <description>Curated reporting on Flock Safety ALPR rollouts, community bans, FOIA records, and civil-liberties abuses in Northwest Arkansas and nationwide.</description>\n'
+        '    <language>en-us</language>\n'
+        f'    <lastBuildDate>{now_rfc}</lastBuildDate>\n'
+        f'    <atom:link href="{SITE_URL}/feed.xml" rel="self" type="application/rss+xml"/>\n'
+        + '\n'.join(items_xml) + '\n'
+        '  </channel>\n'
+        '</rss>\n'
+    )
+    with open(FEED_PATH, 'w', encoding='utf-8') as f:
+        f.write(rss_xml)
+    print(f"Saved RSS feed with {min(len(articles), 20)} items to {FEED_PATH}")
+
 def run():
     update_stats()
-    existing = load_existing()
+    existing = []
+    for a in load_existing():
+        if a.get('pinned'):
+            existing.append(a)
+            continue
+        if not is_date_allowed(a.get('date', '')):
+            continue
+        if not is_relevant(a.get('headline', ''), a.get('excerpt', ''), a.get('url', '')):
+            continue
+        # Re-normalize scope & excerpt for unpinned entries
+        excerpt = html.unescape(str(a.get('excerpt', '')))
+        excerpt = re.sub(r'\s+', ' ', excerpt).strip()
+        a['excerpt'] = excerpt
+        text = f"{a.get('headline', '')} {excerpt} {a.get('url', '')}".lower()
+        a['scope'] = 'local' if is_local_match(text) else 'national'
+        existing.append(a)
     existing_titles = {normalize_title(a.get('headline', '')): a for a in existing}
     existing_urls = {a.get('url', ''): a for a in existing}
 
@@ -240,23 +370,26 @@ def run():
             if norm in existing_titles or link in existing_urls:
                 continue
 
-            score, art_type, scope = score_article(headline, desc, link)
+            # Enforce historical date constraint (2025 - Future)
+            dt = parse_pub_date(pub_date)
+            if dt is None or dt.year < MIN_ARTICLE_YEAR:
+                continue
+            date_str = dt.strftime('%b %Y')
+
+            clean_excerpt = html.unescape(re.sub(r'<[^>]+>', '', desc)).strip()
+            clean_excerpt = re.sub(r'\s+', ' ', clean_excerpt)
+            if len(clean_excerpt) > 180:
+                clean_excerpt = clean_excerpt[:177] + '...'
+
+            # Require Flock/ALPR/surveillance-camera topical relevance
+            if not is_relevant(headline, clean_excerpt, link):
+                continue
+
+            score, art_type, scope = score_article(headline, clean_excerpt, link)
 
             # Only accept stories with a reasonable significance score
             if score < 50:
                 continue
-
-            # Format date: e.g. "Oct 2026"
-            date_str = pub_date
-            try:
-                dt = datetime.strptime(pub_date[:16], '%a, %d %b %Y')
-                date_str = dt.strftime('%b %Y')
-            except Exception:
-                pass
-
-            clean_excerpt = re.sub(r'<[^>]+>', '', desc).strip()
-            if len(clean_excerpt) > 180:
-                clean_excerpt = clean_excerpt[:177] + '...'
 
             candidate = {
                 "type": art_type,
@@ -303,6 +436,7 @@ def run():
 
     final_articles = final_wins + final_flags
     save_data(final_articles)
+    generate_rss_feed(final_articles)
 
 if __name__ == '__main__':
     run()
