@@ -103,9 +103,9 @@
   },
   {
     "type": "win",
-    "scope": "local",
+    "scope": "national",
     "headline": "California moves closer to first-in-nation ban on Flock cameras and other automated plate readers",
-    "excerpt": "California moves closer to first-in-nation ban on Flock cameras and other automated plate readers&nbsp;&nbsp;New York Post",
+    "excerpt": "California moves closer to first-in-nation ban on Flock cameras and other automated plate readers New York Post",
     "source": "New York Post",
     "date": "Dec 2026",
     "url": "https://news.google.com/rss/articles/CBMinAFBVV95cUxOZ2lhS1pUQUo2UmxOek5kTXZoTkJJcnRkTjUtTFY2ektkY21Sa3BrNnIxTWNZU0JTT20yVldXV21pRkJfN3VfOWROOWJsMk0yTG1vNVNwaVFSMGpISVFMc1ZWQnc0c2xKS2RiNVNaY3hzR1NvcHBoamdIMEUxbEUyTk1CY3JuUGN6R050NUZscXYzb3B2WExTUlRBOFM?oc=5",
@@ -254,5 +254,41 @@
     "score": 78,
     "pinned": false,
     "added_at": "2026-10-02T06:04:04.282077+00:00"
+  },
+  {
+    "type": "flag",
+    "scope": "local",
+    "headline": "Arkansas cities are ditching Flock cameras, but some businesses are still using them",
+    "excerpt": "Arkansas cities are ditching Flock cameras, but some businesses are still using them 5newsonline.com",
+    "source": "5newsonline.com",
+    "date": "Sep 2026",
+    "url": "https://news.google.com/rss/articles/CBMi0wFBVV95cUxNQm5yMG5ublE5OEZ3WXNCR1AtR3E0LXdYU1dlZExPNDFoaDJnYjg5NTNzb29EbnVDRnJXaGxfNU9mOTB2Q1JMNmZaeGlPbDBuTTNFTWpycDVzTXAxcVgyUDlwOHp1VVdzcGRaXzFxdEEtTm9sLVFYSVNFa05uOGVsdlVlREVHMC1KNURhaUJzUndQa2VYN1lZZzBoYk0td0tEUU1ieHloYzJ2VGRRMjlOX0JZZWFtMFZVa1BYbGRrSzRHVUpTaHhHRWxzbWF4NktjcWVB?oc=5",
+    "score": 70,
+    "pinned": false,
+    "added_at": "2026-12-28T15:00:10.256433+00:00"
+  },
+  {
+    "type": "flag",
+    "scope": "local",
+    "headline": "Searcy joins six Arkansas cities suspending Flock cameras amid privacy debates",
+    "excerpt": "Searcy joins six Arkansas cities suspending Flock cameras amid privacy debates KATV",
+    "source": "KATV",
+    "date": "Aug 2026",
+    "url": "https://news.google.com/rss/articles/CBMiqgFBVV95cUxQM0E5UnUxbDF1cEl0NWpSS0Z2THhLcXZoVzlEV3EzaG5RQTFqWmtWQkU2U05aRnFibFhLbU9xUE42aktuVXFjQUNFcTk2LUJXRXFudXI1UGw5OFk4eldoOXFIVDZoa19NZHdfNWxhMjZ2THhYdmdrcEMwWWNFZ3RZNEx0ZlF4ZXExXzZ6ekN6cS1ScGJ6UXFxd3QzZ1Bjd29VUGF5bVNudE9ZUQ?oc=5",
+    "score": 70,
+    "pinned": false,
+    "added_at": "2026-12-28T15:00:10.256673+00:00"
+  },
+  {
+    "type": "flag",
+    "scope": "local",
+    "headline": "What are Flock cameras? How you can find them in Arkansas",
+    "excerpt": "What are Flock cameras? How you can find them in Arkansas KARK",
+    "source": "KARK",
+    "date": "Aug 2026",
+    "url": "https://news.google.com/rss/articles/CBMinwFBVV95cUxQZmlyWmo4SjJKc29rYlZiTXJZaUlrempoQklrY0JVY2pCV2dIeDJKVWZyMk84OW9fUlVEZnc1NnE1MlVkZzcxY1NJMEZFSThZUHNJM0syem9GRmExYmRoeFpXbnlaeEVwaHl6cEFSMVAxeFp3eXB3cUQ0bzJuWEZaTVF4bjNiTXJOUUMyYkFTc0NlNGlGbmh0VGU5MDVFV2s?oc=5",
+    "score": 70,
+    "pinned": false,
+    "added_at": "2026-12-28T15:00:10.256887+00:00"
   }
 ]
